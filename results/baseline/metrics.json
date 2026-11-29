@@ -1,0 +1,12 @@
+{
+  "model": "brightness_linear_regression",
+  "seed": 2026,
+  "metrik": {
+    "val_mae": 3.2189643383026123,
+    "val_mape": 2.131699667541211
+  },
+  "durasi_detik": 6.920756816864014,
+  "perangkat": "cpu laptop",
+  "n_val": 192,
+  "data_hash": "82d4170d749cca628272977e45417aca"
+}

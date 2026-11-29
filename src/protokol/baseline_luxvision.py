@@ -83,7 +83,7 @@ def main():
     output = (
         manifest.AKAR
         / "results"
-        / "baseline_luxvision"
+        / "baseline"
     )
 
     output.mkdir(parents=True, exist_ok=True)
