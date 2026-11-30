@@ -1,63 +1,394 @@
-"""Satu perintah reproduksi tim.
 
-    python run_all.py [--seeds 1 2 3] [--final] [--hanya <nim> ...]
+"""Integrator eksperimen LUXVISION.
 
-Menjalankan baseline dosen dan ``models/<nim>/run.py`` setiap anggota untuk tiap seed, lalu
-merakit ``reports/hasil_komparasi.md`` dari ``results/*/metrics.json`` (hanya seed terakhir
-yang tersimpan di metrics.json; sebaran antar-seed dicatat dari keluaran tiap run).
+Contoh:
+    python run_all.py
+    python run_all.py --folds 1 --seeds 1
+    python run_all.py --folds 1 2 --seeds 1
+    python run_all.py --hanya 123450113 --folds 1 --seeds 1
+    python run_all.py --tanpa-baseline --folds 1 --seeds 1
+
+Hasil setiap kombinasi fold dan seed disimpan di:
+    results/komparasi/fold_<n>/seed_<n>/<nim>/
+
+File metrics.json dan pred_val.npy pada folder utama model
+dipulihkan setelah seluruh proses selesai.
 """
+
 from __future__ import annotations
 
 import argparse
 import json
+import os
+import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 AKAR = Path(__file__).resolve().parent
+FOLDER_HASIL = AKAR / "results"
+FOLDER_ARSIP = FOLDER_HASIL / "komparasi"
+
+METRIK = (
+    "val_mae",
+    "val_mape",
+    "val_rmse",
+    "val_r2",
+)
+
+MODEL_DIKECUALIKAN = {"TEMPLATE"}
 
 
-def jalankan(perintah: list[str]) -> None:
-    print("$", " ".join(perintah), flush=True)
-    subprocess.run(perintah, check=True, cwd=AKAR)
+def jalankan(perintah: list[str], env: dict[str, str]) -> None:
+    print("\n$", " ".join(perintah), flush=True)
+    subprocess.run(
+        perintah,
+        check=True,
+        cwd=AKAR,
+        env=env,
+    )
+
+
+def baca_json(path: Path) -> dict:
+    if not path.exists():
+        raise FileNotFoundError(f"File hasil tidak ditemukan: {path}")
+
+    hasil = json.loads(path.read_text(encoding="utf-8"))
+
+    if not isinstance(hasil, dict) or not isinstance(
+        hasil.get("metrik"), dict
+    ):
+        raise ValueError(f"Format metrics.json tidak valid: {path}")
+
+    if "val_mae" not in hasil["metrik"]:
+        raise ValueError(
+            f"Metrik val_mae tidak ditemukan pada {path}"
+        )
+
+    return hasil
+
+
+def temukan_model(hanya: list[str] | None) -> list[Path]:
+    folder_models = AKAR / "models"
+
+    model = sorted(
+        p for p in folder_models.iterdir()
+        if p.is_dir()
+        and (p / "run.py").exists()
+        and p.name not in MODEL_DIKECUALIKAN
+    )
+
+    if hanya is not None:
+        model = [p for p in model if p.name in hanya]
+
+        tidak_ditemukan = set(hanya) - {p.name for p in model}
+        if tidak_ditemukan:
+            raise ValueError(
+                "NIM tidak ditemukan: "
+                + ", ".join(sorted(tidak_ditemukan))
+            )
+
+    return model
+
+
+def buat_perintah_model(
+    folder_model: Path,
+    seed: int,
+    fold: int,
+) -> list[str]:
+    perintah = [
+        sys.executable,
+        str(folder_model / "run.py"),
+        "--seed",
+        str(seed),
+    ]
+
+    # Transfer Learning wajib menggunakan data primer.
+    if folder_model.name == "123450113":
+        perintah.append("--primer")
+
+    # CNN menerima argumen fold secara langsung.
+    if folder_model.name == "123450052":
+        perintah.extend(["--fold", str(fold)])
+
+    return perintah
+
+
+def arsipkan_hasil(
+    nama: str,
+    fold: int,
+    seed: int,
+    folder_sumber: Path,
+) -> dict:
+    folder_tujuan = (
+        FOLDER_ARSIP
+        / f"fold_{fold}"
+        / f"seed_{seed}"
+        / nama
+    )
+    folder_tujuan.mkdir(parents=True, exist_ok=True)
+
+    file_metrics = folder_sumber / "metrics.json"
+    file_pred = folder_sumber / "pred_val.npy"
+
+    hasil = baca_json(file_metrics)
+
+    # Tambahkan identitas eksperimen.
+    hasil["fold"] = fold
+    hasil["seed"] = seed
+    hasil["model"] = hasil.get("model", nama)
+
+    # Simpan metrics.json yang sudah dilengkapi metadata.
+    (folder_tujuan / "metrics.json").write_text(
+        json.dumps(hasil, indent=2, ensure_ascii=False) + "\n",
+        encoding="utf-8",
+    )
+
+    if file_pred.exists():
+        shutil.copy2(file_pred, folder_tujuan / "pred_val.npy")
+
+    return hasil
+
+
+def simpan_laporan(hasil_semua: list[dict]) -> None:
+    FOLDER_ARSIP.mkdir(parents=True, exist_ok=True)
+
+    baris = [
+        "# Hasil Komparasi LUXVISION",
+        "",
+        "Dibuat otomatis oleh `run_all.py`.",
+        "",
+        "| Fold | Seed | NIM/Model | MAE | MAPE | RMSE | R² | Durasi (detik) | Perangkat |",
+        "|---:|---:|---|---:|---:|---:|---:|---:|---|",
+    ]
+
+    for hasil in hasil_semua:
+        mt = hasil["metrik"]
+
+        def angka(kunci: str) -> str:
+            nilai = mt.get(kunci)
+            return "—" if nilai is None else f"{float(nilai):.6f}"
+
+        baris.append(
+            f"| {hasil['fold']} "
+            f"| {hasil['seed']} "
+            f"| {hasil.get('model', '')} "
+            f"| {angka('val_mae')} "
+            f"| {angka('val_mape')} "
+            f"| {angka('val_rmse')} "
+            f"| {angka('val_r2')} "
+            f"| {hasil.get('durasi_detik', 0)} "
+            f"| {hasil.get('perangkat', '')} |"
+        )
+
+    # Ringkasan MAE per model dari seluruh kombinasi yang berhasil.
+    baris.extend(["", "## Ringkasan MAE", ""])
+    baris.append("| Model | Jumlah eksperimen | Rata-rata MAE | SD MAE |")
+    baris.append("|---|---:|---:|---:|")
+
+    nama_model = sorted({
+        str(h.get("model", "tidak diketahui"))
+        for h in hasil_semua
+    })
+
+    for nama in nama_model:
+        nilai_mae = [
+            float(h["metrik"]["val_mae"])
+            for h in hasil_semua
+            if str(h.get("model", "tidak diketahui")) == nama
+        ]
+
+        rata = sum(nilai_mae) / len(nilai_mae)
+
+        if len(nilai_mae) > 1:
+            varians = sum(
+                (x - rata) ** 2 for x in nilai_mae
+            ) / (len(nilai_mae) - 1)
+            sd = varians ** 0.5
+        else:
+            sd = 0.0
+
+        baris.append(
+            f"| {nama} | {len(nilai_mae)} "
+            f"| {rata:.6f} | {sd:.6f} |"
+        )
+
+    out = AKAR / "reports" / "hasil_komparasi.md"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text("\n".join(baris) + "\n", encoding="utf-8")
+
+    print("\nLaporan komparasi:", out.relative_to(AKAR))
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--seeds", type=int, nargs="+", default=[1, 2, 3])
-    ap.add_argument("--final", action="store_true")
-    ap.add_argument("--hanya", nargs="*", default=None, help="NIM tertentu saja")
-    ap.add_argument("--tanpa-baseline", action="store_true")
-    a = ap.parse_args()
+    parser = argparse.ArgumentParser(
+        description="Integrator eksperimen LUXVISION."
+    )
 
-    if not a.tanpa_baseline:
-        jalankan([sys.executable, "-m", "src.common.baseline_mlp", "--seed", str(a.seeds[0])])
-    anggota = sorted(p for p in (AKAR / "models").iterdir() if p.is_dir() and (p / "run.py").exists()
-                     and p.name != "TEMPLATE" and (a.hanya is None or p.name in a.hanya))
-    ringkas: dict[str, list[dict]] = {}
-    for m in anggota:
-        for s in a.seeds:
-            perintah = [sys.executable, str(m / "run.py"), "--seed", str(s)]
-            if a.final and s == a.seeds[-1]:
-                perintah.append("--final")
-            jalankan(perintah)
-            hasil = json.loads((AKAR / "results" / m.name / "metrics.json").read_text("utf-8"))
-            ringkas.setdefault(m.name, []).append(hasil)
+    parser.add_argument(
+        "--folds",
+        type=int,
+        nargs="+",
+        default=[1, 2, 3],
+        choices=[1, 2, 3],
+        help="Fold yang dijalankan. Default: 1 2 3.",
+    )
+    parser.add_argument(
+        "--seeds",
+        type=int,
+        nargs="+",
+        default=[1, 2, 3],
+        help="Seed yang dijalankan. Default: 1 2 3.",
+    )
+    parser.add_argument(
+        "--hanya",
+        nargs="+",
+        default=None,
+        help="NIM model yang dijalankan.",
+    )
+    parser.add_argument(
+        "--tanpa-baseline",
+        action="store_true",
+        help="Lewati baseline LUXVISION.",
+    )
 
-    baris = ["| NIM | Model | seed | val_acc | val_macro_f1 | test_acc | durasi (s) | perangkat |", "|---|---|---|---|---|---|---|---|"]
-    bl = AKAR / "results" / "baseline" / "metrics.json"
-    if bl.exists():
-        h = json.loads(bl.read_text("utf-8")); mt = h["metrik"]
-        baris.append(f"| baseline | mlp dosen | {h['seed']} | {mt['val_acc']:.4f} | {mt['val_macro_f1']:.4f} | — | {h.get('durasi_detik', 0):.0f} | {h.get('perangkat', '')} |")
-    for nim, daftar in ringkas.items():
-        for h in daftar:
-            mt = h["metrik"]
-            baris.append(f"| {nim} | {h.get('model', '')} | {h['seed']} | {mt['val_acc']:.4f} | {mt['val_macro_f1']:.4f} | "
-                         f"{mt.get('test_acc', float('nan')):.4f} | {h.get('durasi_detik', 0):.0f} | {h.get('perangkat', '')} |")
-    (AKAR / "reports").mkdir(exist_ok=True)
-    out = AKAR / "reports" / "hasil_komparasi.md"
-    out.write_text("# Hasil komparasi (dibangkitkan run_all.py)\n\n" + "\n".join(baris) + "\n", encoding="utf-8")
-    print("tabel komparasi →", out.relative_to(AKAR))
+    args = parser.parse_args()
+
+    if any(seed < 1 for seed in args.seeds):
+        parser.error("Seed harus bilangan bulat positif.")
+
+    folds = list(dict.fromkeys(args.folds))
+    seeds = list(dict.fromkeys(args.seeds))
+
+    anggota = temukan_model(args.hanya)
+
+    if not anggota:
+        parser.error("Tidak ada model yang akan dijalankan.")
+
+    print("=" * 60)
+    print("INTEGRATOR LUXVISION")
+    print("Fold :", folds)
+    print("Seed :", seeds)
+    print("Model:", [p.name for p in anggota])
+    print("Baseline:", not args.tanpa_baseline)
+    print("=" * 60)
+
+    # Semua file hasil utama yang berpotensi ditimpa.
+    folder_yang_dilindungi = [
+        FOLDER_HASIL / p.name for p in anggota
+    ]
+
+    if not args.tanpa_baseline:
+        folder_yang_dilindungi.append(
+            FOLDER_HASIL / "baseline_luxvision"
+        )
+
+    nama_file = ("metrics.json", "pred_val.npy")
+
+    # Cadangkan file utama di luar folder hasil eksperimen.
+    with tempfile.TemporaryDirectory(
+        prefix="luxvision_backup_"
+    ) as temp:
+        folder_backup = Path(temp)
+
+        kondisi_awal = {}
+
+        for i, folder in enumerate(folder_yang_dilindungi):
+            kondisi_awal[folder] = {}
+
+            for nama in nama_file:
+                sumber = folder / nama
+
+                if sumber.exists():
+                    tujuan = (
+                        folder_backup
+                        / str(i)
+                        / nama
+                    )
+                    tujuan.parent.mkdir(
+                        parents=True, exist_ok=True
+                    )
+                    shutil.copy2(sumber, tujuan)
+                    kondisi_awal[folder][nama] = tujuan
+                else:
+                    kondisi_awal[folder][nama] = None
+
+        hasil_semua = []
+
+        try:
+            for fold in folds:
+                for seed in seeds:
+                    print(
+                        f"\n\n{'#' * 60}\n"
+                        f"EKSPERIMEN FOLD {fold} | SEED {seed}\n"
+                        f"{'#' * 60}"
+                    )
+
+                    env = os.environ.copy()
+                    env["LUXVISION_FOLD"] = str(fold)
+
+                    # Baseline dijalankan dengan fold dan seed sama.
+                    if not args.tanpa_baseline:
+                        jalankan(
+                            [
+                                sys.executable,
+                                "-m",
+                                "src.common.baseline_luxvision",
+                                "--seed",
+                                str(seed),
+                            ],
+                            env,
+                        )
+
+                        hasil_semua.append(
+                            arsipkan_hasil(
+                                "baseline_luxvision",
+                                fold,
+                                seed,
+                                FOLDER_HASIL / "baseline_luxvision",
+                            )
+                        )
+
+                    # Jalankan model anggota.
+                    for folder_model in anggota:
+                        perintah = buat_perintah_model(
+                            folder_model, seed, fold
+                        )
+
+                        jalankan(perintah, env)
+
+                        hasil_semua.append(
+                            arsipkan_hasil(
+                                folder_model.name,
+                                fold,
+                                seed,
+                                FOLDER_HASIL / folder_model.name,
+                            )
+                        )
+
+            simpan_laporan(hasil_semua)
+
+        finally:
+            # Pulihkan hasil utama seperti sebelum integrasi.
+            for folder, berkas in kondisi_awal.items():
+                folder.mkdir(parents=True, exist_ok=True)
+
+                for nama, cadangan in berkas.items():
+                    tujuan = folder / nama
+
+                    if cadangan is None:
+                        if tujuan.exists():
+                            tujuan.unlink()
+                    else:
+                        shutil.copy2(cadangan, tujuan)
+
+            print(
+                "\nFile hasil utama telah dipulihkan "
+                "ke kondisi sebelum integrasi."
+            )
+
+    print("\nSemua eksperimen selesai.")
 
 
 if __name__ == "__main__":

@@ -1,7 +1,7 @@
 
 """Transfer Learning ResNet18 untuk regresi nilai lux.
 
-Evaluasi menggunakan Fold 1 agar sama dengan baseline non-DL.
+Evaluasi menggunakan fold yang ditentukan melalui LUXVISION_FOLD (default: Fold 1).
 Seed training dapat ditentukan melalui --seed.
 """
 
@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import subprocess
 import sys
 import time
@@ -130,7 +131,7 @@ def latih(seed, device, gunakan_dummy=False):
     if torch.cuda.is_available():
         torch.cuda.manual_seed_all(seed)
 
-    # Menggunakan loader default, sama seperti baseline (Fold 1).
+    # Menggunakan loader protokol; fold ditentukan oleh LUXVISION_FOLD.
     if gunakan_dummy:
         from src.protokol import data_dummy
         Xtr, ytr, Xva, yva, _, _ = data_dummy.muat()
@@ -285,7 +286,7 @@ def main():
 
     print("Model:", JALUR)
     print("Seed training:", args.seed)
-    print("Fold evaluasi: 1")
+    print(f"Fold evaluasi: {os.environ.get('LUXVISION_FOLD', '1')}")
     print("Seed split: 2026")
     print("Perangkat:", nama_perangkat)
     print("Device:", device)
@@ -366,7 +367,7 @@ def main():
     hasil["metrik"]["val_mape"] = hitung_mape(y_val, pred_val)
     hasil["model"] = JALUR
     hasil["seed"] = int(args.seed)
-    hasil["jumlah_fold"] = 1
+    hasil["jumlah_fold"] = data.JUMLAH_FOLD
     hasil["n_val"] = int(len(y_val))
     hasil["n_test"] = 0
     hasil["durasi_detik"] = round(time.time() - waktu_mulai, 2)
@@ -378,7 +379,7 @@ def main():
     )
 
     print("\n" + "=" * 45)
-    print("HASIL TRANSFER LEARNING - FOLD 1")
+    print(f"HASIL TRANSFER LEARNING - FOLD {os.environ.get('LUXVISION_FOLD', '1')}")
     print("=" * 45)
     print(json.dumps(hasil, indent=2, ensure_ascii=False))
     print("\nPrediksi tersimpan:", file_pred)
