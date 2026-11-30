@@ -2,11 +2,11 @@
   "model": "brightness_linear_regression",
   "seed": 2026,
   "metrik": {
-    "val_mae": 3.2189643383026123,
-    "val_mape": 2.131699667541211
+    "val_mae": 3.1969783306121826,
+    "val_mape": 2.017815889970226
   },
-  "durasi_detik": 6.920756816864014,
+  "durasi_detik": 9.403508186340332,
   "perangkat": "cpu laptop",
-  "n_val": 192,
+  "n_val": 96,
   "data_hash": "82d4170d749cca628272977e45417aca"
 }

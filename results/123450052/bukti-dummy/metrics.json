@@ -1,0 +1,15 @@
+{
+  "metrik": {
+    "val_rmse": 99.323464,
+    "val_mae": 85.800174,
+    "val_r2": 0.915092,
+    "val_mape": 21.93743
+  },
+  "seed": 1,
+  "data_hash": "82d4170d749cca628272977e45417aca",
+  "perangkat": "cpu",
+  "model": "cnn",
+  "n_val": 10,
+  "n_test": 0,
+  "durasi_detik": 40.42
+}
