@@ -26,7 +26,14 @@ UKURAN_CITRA = (224, 224)
 CROP_BOX = (0, 500, 1280, 720)
 
 # Pembagian untuk data aktual kelompok.
-BLOK_UJI = 2
+# Blok uji dipilih oleh integrator melalui LUXVISION_FOLD.
+# Nilai default 2 digunakan jika dijalankan secara mandiri.
+BLOK_UJI = int(os.environ.get("LUXVISION_FOLD", "2"))
+
+if BLOK_UJI not in (1, 2, 3):
+    raise ValueError(
+        f"LUXVISION_FOLD harus 1, 2, atau 3; diterima: {BLOK_UJI}"
+    )
 PORSI_VALIDASI_ULANGAN = 0.25
 
 
