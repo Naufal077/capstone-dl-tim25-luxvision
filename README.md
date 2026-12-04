@@ -1,90 +1,31 @@
-# Capstone Deep Learning — starter tim
+# LUXVISION — Estimasi Pencahayaan Permukaan Meja Kerja Berbasis Kamera (Tim 25)
 
-Template repositori tim untuk **Capstone Deep Learning: Satu Kasus, Lima Keluarga Model**
-(Program Studi Sains Data ITERA, Data Science Workbench). Satu tim = satu repositori yang
-dibuat dari template ini; setiap anggota memiliki satu keluarga model dan satu folder.
+Repositori proyek **Capstone Deep Learning** (Program Studi Sains Data, ITERA — Data Science Workbench).  
+**LUXVISION** adalah sistem *computer vision* berbasis *deep learning* untuk mengestimasi tingkat iluminansi (*lux*) permukaan meja kerja secara waktu nyata (*real-time*) menggunakan kamera (*webcam*), sebagai masukan kendali otomatis lampu meja 5 Volt pada **Ruang Cerdas Meja 5 Volt**.
 
-**Kasus dan dataset tiap tim berbeda.** Keduanya ditetapkan tim pengajar (dosen pengampu bersama
-pembimbing) dan tercatat di kartu *Kasus tim* pada Papan Tim Workbench beserta tautan
-datasetnya. Starter ini tidak memuat dataset apa pun; yang dibakukan adalah **cara
-mengevaluasi dan melaporkan**, sehingga lima model tim dibandingkan secara adil dan hasilnya
-dapat direproduksi.
+## Ringkasan Kasus & Protokol Data Primer
+- **Matriks Akuisisi:** 72 kondisi (`rencana/t25-lux-kamera.yaml`) yang mencakup 3 blok pencahayaan ruangan (lampu utama nyala, lampu utama mati, jendela/tirai terbuka) × 2 kondisi lampu meja (`0` dan `255`) × 12 pengulangan.
+- **Label Acuan:** Sensor digital intensitas cahaya **BH1750** terkalibrasi dan telemetri mikrokontroler **ESP32**.
+- **Aturan Anti-Kebocoran (*Anti-Leakage*):** Pemotongan (*cropping*) area permukaan meja menjadi ukuran standar **224×224 piksel**, pembuangan 1 detik awal masa transisi kondisi, serta pemisahan data berbasis **blok pencahayaan ruangan** menggunakan split beku `src.common.split` (`seed 2026`).
+- **Metrik Utama:** Tugas **regresi** dievaluasi dengan **RMSE (lux)**, **MAE (lux)**, dan **$R^2$**, dilengkapi catatan ukuran berkas ONNX (KB) dan latensi inferensi (ms/citra).
 
-## Struktur
+## Anggota Tim & Jalur Model
+Sesuai persetujuan penyesuaian komposisi 3 anggota Tim 25 (jalur `rnn` dan `trf` tidak dijalankan):
 
+| Anggota | NIM | Jalur Model | Peran Utama |
+| :--- | :--- | :--- | :--- |
+| **Afifah Fauziah** | `123450002` | `ae` (Autoencoder → Regresi) | Koordinator Tim & QA / Reviewer PR |
+| **Tarisya Hidayatul Rahmi** | `123450052` | `cnn` (CNN 2D, Modul 05) | Penjaga Data & Evaluasi (`data.py`, `MANIFEST.json`, `PROTOKOL.md`) |
+| **Muhammad Naufal Ramadhan** | `123450113` | `tl` (Transfer Learning, Modul 06) | Integrator Sistem (`run_all.py`) & Purwarupa Meja 5 Volt |
+
+## Struktur Repositori
 ```text
-src/common/        milik starter — jangan diubah: evaluate (penilai), split (split beku), manifest (data_hash), baseline
-src/protokol/      milik tim, DIBEKUKAN setelah Sprint 0 dengan persetujuan pembimbing: data.py (pemuat kasus tim), PROTOKOL.md
-data/              dataset kasus tim (tidak di-commit; lihat data/MANIFEST.json)
-models/<nim>/      milik satu anggota — kode model, run.py
-results/<nim>/     berkas hasil anggota: pred_val.npy, pred_test.npy, metrics.json
-reports/individu/<nim>.md   laporan perorangan (≤ 1200 kata)
-reports/tim.md     laporan tim (6 bagian)
-AI_LOG.md          catatan pemakaian AI tim
-run_all.py         satu perintah: jalankan semua model dan rakit tabel komparasi
-```
-
-## Sprint 0: membekukan protokol tim
-
-Penjaga Data \& Evaluasi mengerjakan ini bersama tim, lalu meminta persetujuan pembimbing
-lewat *pull request* ke `main`:
-
-1. Unduh dataset dari tautan di kartu *Kasus tim* ke `data/` (folder ini tidak di-commit).
-   Isi `data/MANIFEST.json` dengan tautan sumber dan daftar berkas; `src.common.manifest`
-   menghitung `data_hash` dari isi berkas itu, sehingga semua anggota memakai data yang sama.
-2. Isi `src/protokol/data.py`: fungsi `muat()` mengembalikan `X_train, y_train, X_val, y_val,
-   X_test, y_test` memakai split beku dari `src.common.split` (seed 2026). Contoh lengkap
-   untuk Fashion-MNIST ada di `src/protokol/contoh_fashion_mnist.py`.
-3. Tulis `src/protokol/PROTOKOL.md`: jenis tugas (`klasifikasi` atau `regresi`), metrik utama,
-   ukuran split, anggaran komputasi, dan aturan evaluasi data uji (sekali, di sprint terakhir).
-4. Jalankan baseline untuk memastikan jalur evaluasi hidup:
-
-   ```bash
-   pip install -r requirements.txt
-   python -m src.common.baseline --seed 2026
-   ```
-
-   Hasilnya di `results/baseline/metrics.json`: batas bawah yang harus dilampaui setiap model.
-
-Setelah *pull request* protokol digabung, `src/protokol/` tidak diubah lagi sampai akhir;
-perubahan hanya lewat *pull request* yang disetujui pembimbing.
-
-## Sprint 1 dan seterusnya: model tiap anggota
-
-1. Salin `models/TEMPLATE/` menjadi `models/<nim>/`, isi `run.py` sesuai `models/README.md`.
-2. Jalankan tiga seed pada konfigurasi akhir:
-
-   ```bash
-   python models/<nim>/run.py --seed 1 && python models/<nim>/run.py --seed 2 && python models/<nim>/run.py --seed 3
-   ```
-
-   Setiap run menulis `results/<nim>/metrics.json` lewat `src.common.evaluate`; Local Runner
-   memeriksanya (skema `metrik/seed/data_hash`, isi sama dengan HEAD) saat *Periksa artefak*
-   ditekan di aplikasi DSWorkbench.
-3. Perintah reproduksi tim (dinilai pada sprint terakhir): `python run_all.py`.
-
-## Yang dibakukan untuk semua tim
-
-- Split latih/validasi beku dari data latih dengan seed 2026 (`src/common/split.py`); data uji
-  hanya dievaluasi **sekali** oleh Penjaga Data pada sprint terakhir (`--final`).
-- Metrik: klasifikasi → akurasi dan macro-F1; regresi → RMSE, MAE, R². Metrik utama ditulis di
-  `PROTOKOL.md`. Hasil konfigurasi akhir dilaporkan sebagai rerata ± simpangan baku dari 3 seed.
-- Anggaran komputasi ≤ 20 menit pelatihan per run di CPU laptop (atau sesuai yang disetujui
-  pembimbing untuk kasus tim); catat `--durasi` dan `--perangkat`.
-- `data_hash` dihitung dari berkas di `data/MANIFEST.json` dan split; jangan diisi manual.
-
-## Jalur model
-
-| Jalur | Keluarga | Modul |
-|---|---|---|
-| `cnn` | CNN (1D/2D sesuai data) | 05 |
-| `tl` | Transfer learning / fine-tuning model pralatih | 06 |
-| `rnn` | RNN → LSTM/GRU | 07–08 |
-| `trf` | Transformer encoder | 09 |
-| `ae` | Autoencoder → representasi untuk klasifikasi/regresi/anomali | — |
-
-Pembimbing boleh menyesuaikan pilihan jalur dengan sifat data kasus tim. Syarat semua model:
-optimizer dengan alasan tertulis, ≥ 1 regularisasi, tuning hyperparameter dengan catatan
-pencarian, ≥ 2 ablation, 3 seed pada konfigurasi akhir.
-
-Lisensi: MIT. Repo ini masuk Galeri Capstone sebagai portofolio setelah semester berakhir.
+src/common/                 modul evaluasi, split beku (seed 2026), manifest (data_hash), dan baseline
+src/protokol/               pemuat data primer (data.py) dan protokol beku tim (PROTOKOL.md)
+data/                       dataset primer kasus tim & berkas MANIFEST.json
+models/<nim>/               kode arsitektur model dan skrip pelatihan run.py tiap anggota
+results/<nim>/              keluaran prediksi (pred_val.npy, pred_test.npy) dan metrik (metrics.json)
+reports/individu/<nim>.md   laporan perorangan masing-masing anggota (≤ 1200 kata)
+reports/tim.md              laporan gabungan Tim 25 (6 bagian wajib)
+AI_LOG.md                   catatan penggunaan AI secara transparan
+run_all.py                  skrip reproduksi seluruh model dan penyusunan tabel komparasi tim
