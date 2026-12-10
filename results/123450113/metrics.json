@@ -1,16 +1,15 @@
 {
   "metrik": {
-    "val_rmse": 9.414479,
-    "val_mae": 7.041013,
-    "val_r2": -0.292789,
-    "val_mape": 4.733935561880407
+    "val_rmse": 1.716421,
+    "val_mae": 1.095983,
+    "val_r2": 0.932659,
+    "val_mape": 0.6960463738505258
   },
   "seed": 1,
   "data_hash": "82d4170d749cca628272977e45417aca",
   "perangkat": "NVIDIA GeForce RTX 2050",
   "model": "tl",
-  "n_val": 192,
+  "n_val": 96,
   "n_test": 0,
-  "durasi_detik": 25.84,
-  "jumlah_fold": 1
+  "durasi_detik": 21.23
 }

@@ -1,0 +1,14 @@
+{
+  "metrik": {
+    "val_rmse": 4.511275,
+    "val_mae": 3.195643,
+    "val_r2": 0.534812
+  },
+  "seed": 1,
+  "data_hash": "82d4170d749cca628272977e45417aca",
+  "perangkat": "cpu laptop",
+  "model": "ridge_mean_brightness",
+  "n_val": 96,
+  "n_test": 0,
+  "durasi_detik": 5.896
+}
