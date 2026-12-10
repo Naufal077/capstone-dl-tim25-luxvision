@@ -18,14 +18,14 @@ Sesuai persetujuan penyesuaian komposisi 3 anggota Tim 25 (jalur `rnn` dan `trf`
 | **Tarisya Hidayatul Rahmi** | `123450052` | `cnn` (CNN 2D, Modul 05) | Penjaga Data & Evaluasi (`data.py`, `MANIFEST.json`, `PROTOKOL.md`) |
 | **Muhammad Naufal Ramadhan** | `123450113` | `tl` (Transfer Learning, Modul 06) | Integrator Sistem (`run_all.py`) & Purwarupa Meja 5 Volt |
 
-## Struktur Repositori
-```text
-src/common/                 modul evaluasi, split beku (seed 2026), manifest (data_hash), dan baseline
-src/protokol/               pemuat data primer (data.py) dan protokol beku tim (PROTOKOL.md)
-data/                       dataset primer kasus tim & berkas MANIFEST.json
-models/<nim>/               kode arsitektur model dan skrip pelatihan run.py tiap anggota
-results/<nim>/              keluaran prediksi (pred_val.npy, pred_test.npy) dan metrik (metrics.json)
-reports/individu/<nim>.md   laporan perorangan masing-masing anggota (≤ 1200 kata)
-reports/tim.md              laporan gabungan Tim 25 (6 bagian wajib)
-AI_LOG.md                   catatan penggunaan AI secara transparan
-run_all.py                  skrip reproduksi seluruh model dan penyusunan tabel komparasi tim
+## Purwarupa B-min (Inferensi Satu Bingkai → Estimasi Lux)
+
+### Pemilihan Jalur & Alasan Teknis
+- **Jalur Terpilih B-min:** Model ringan (`baseline` Ridge atau `cnn` ringan bila mengungguli *baseline* pada evaluasi 3 *seed*), dibandingkan dengan jalur eksperimen Autoencoder (`results/123450002/ae_luxvision.onnx`, ukuran **`1.642,65 KB`**, latensi CPU **`2,496 ms/bingkai`**).
+- **Alasan Pemilihan:** Pada rentang data latih permukaan meja yang sempit (**134–169 lux**), selisih galat antar-model relatif kecil sehingga model ringan dengan latensi rendah dan jejak memori kecil lebih efisien serta jujur secara operasional untuk perangkat *edge* dibandingkan arsitektur berat (AE/TL).
+- **Batas Rentang Data:** Purwarupa hanya dikalibrasi sebagai estimator interpolasi pada rentang **134–169 lux** (terpengaruh *auto-exposure* kamera yang menyamakan kecerahan global) dan tidak diklaim sebagai pengganti lux meter terkalibrasi di luar rentang tersebut.
+
+### Contoh Hasil Inferensi Data Validasi (`inferensi.py`)
+Pengujian inferensi satu bingkai pada CPU menggunakan perintah:
+```bash
+python inferensi.py --onnx results/123450002/ae_luxvision.onnx --n-samples 5
