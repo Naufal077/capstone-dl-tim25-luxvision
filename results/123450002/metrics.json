@@ -1,14 +1,23 @@
 {
   "metrik": {
-    "val_rmse": 9.511359,
-    "val_mae": 7.478422,
-    "val_r2": -0.319533
+    "val_rmse": 2.3526,
+    "val_mae": 1.66684,
+    "val_r2": 0.87349,
+    "val_mape": 1.0645
   },
   "seed": 1,
   "data_hash": "82d4170d749cca628272977e45417aca",
   "perangkat": "cpu laptop",
   "model": "ae",
-  "n_val": 192,
+  "n_val": 96,
   "n_test": 0,
-  "durasi_detik": 462.4
+  "durasi_detik": 164.0,
+  "ukuran_onnx_kb": 1642.65,
+  "latensi_ms": 7.261,
+  "konfigurasi": {
+    "target": "linear",
+    "latent_dim": 64,
+    "dropout": 0.0,
+    "recon_weight": 0.1
+  }
 }

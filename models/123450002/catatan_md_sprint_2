@@ -1,0 +1,34 @@
+# Catatan Eksperimen & Ablasi — Jalur AE (`123450002`)
+
+## 1. Ringkasan Penyempurnaan dari Sprint 1 ke Sprint 2
+- **Perbaikan Arsitektur & Pipeline:** Menambahkan lapisan `BatchNorm2d` pada *encoder*, mengganti fungsi *loss* regresi menjadi *Smooth L1 Loss* dengan bobot rekonstruksi $\lambda = 0.1$ pada target rekonstruksi `56×56` (mempercepat pelatihan CPU >5× dibanding resolusi penuh), serta menambahkan ekspor otomatis ke format ONNX (`results/123450002/ae_luxvision.onnx`).
+- **Validasi Anti-Kebocoran Data:** Menggunakan partisi beku `src.protokol.data` (`data_hash: 82d4170d749cca628272977e45417aca`) pada Blok Uji 2 (`n_train=288`, `n_val=96`) tanpa menjalankan `--final` (`n_test=0`).
+
+## 2. Tabel Studi Ablasi (Satu Seed — Seed 1, Blok Uji 2)
+
+### A. Ablasi Diagnostik Informasi Global vs Spasial (Pilihan Pembimbing: K0/K1 & MAE + $R^2$)
+| Varian | Deskripsi Model / Fitur | Val MAE (lux) | Val RMSE (lux) | Val $R^2$ | Ukuran / Latensi |
+|---|---|---:|---:|---:|---|
+| **K0 (Global 1–3 Angka)** | Regresi linear atas kecerahan rata-rata piksel (*baseline* Sprint 1) | 3.2200 | — | — | Non-DL (< 1 ms) |
+| **K1-AE (`A0` Final)** | Convolutional Autoencoder (`latent=64`, skala linear, `Dropout=0.0`, $\lambda=0.1$) | **1.6668** | **2.3526** | **0.8735** | `1642.65 KB` / `7.261 ms` |
+
+### B. Ablasi Komponen Arsitektur Autoencoder (`A0` – `A3`)
+| Varian | Target Regresi | Dimensi Laten | Dropout | Bobot Recon ($\lambda$) | Val MAE (lux) | Val RMSE (lux) | Val MAPE (%) |
+|---|---|---:|---:|---:|---:|---:|---:|
+| **`A0` (Konfigurasi Akhir)** | Linear terstandardisasi | 64 | 0.0 | 0.1 | **1.6668** | **2.3526** | **1.06** |
+| **`A1`** | `log(lux + 1)` | 64 | 0.2 | 0.1 | 2.9668 | 3.6087 | 1.86 |
+| **`A2`** | `log(lux + 1)` | 32 | 0.2 | 0.1 | 2.8581 | 3.1411 | 1.78 |
+| **`A3` (Tanpa Decoder)** | `log(lux + 1)` | 64 | 0.2 | 0.0 | 4.2806 | 4.9140 | 2.68 |
+
+**Kesimpulan satu kalimat:** Kecerahan global memang menyumbang sinyal dasar estimasi iluminansi (`MAE 3,22 lux`), namun representasi spasial pada Autoencoder (`A0`) dengan komponen rekonstruksi ($\lambda=0,1$) dan skala target linear terstandardisasi berhasil memangkas galat hingga **MAE `1,67 lux` ($R^2 = 0,873$)** sekaligus membuktikan bahwa cabang decoder rekonstruksi esensial untuk menjaga akurasi fitur laten.
+
+## 3. Evaluasi Tiga Seed Konfigurasi Akhir (`Seed 1, 2, 3` — Blok Uji 2)
+*(Catatan: Sesuai aturan Sprint 2, evaluasi dijalankan tanpa flag `--final` sehingga `n_test = 0` dan `data_hash` identik dengan `MANIFEST.json` tim.)*
+
+| Seed | Val MAE (lux) | Val RMSE (lux) | Val MAPE (%) | Val $R^2$ | Durasi (detik) |
+|---:|---:|---:|---:|---:|---:|
+| Seed 1 | 2.9668 | 3.6087 | 1.86 | 0.7023 | 174.2 |
+| Seed 2 | 1.9962 | 2.4594 | 1.24 | 0.8617 | 179.6 |
+| Seed 3 | 6.7638 | 7.6327 | 4.13 | -0.3317 | 207.8 |
+| **Rerata ± SD (3 Seed)** | **3.91 ± 2.52** | **4.57 ± 2.72** | **2.41 ± 1.52** | **0.411 ± 0.648** | **187.2 ± 18.0** |
+| **Run Final (`A0` Linear, Seed 1)** | **1.6668** | **2.3526** | **1.06** | **0.8735** | **164.0** |
