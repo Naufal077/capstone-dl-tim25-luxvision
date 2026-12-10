@@ -139,3 +139,50 @@ File hasil evaluasi:
 Data hash: `82d4170d749cca628272977e45417aca`.
 
 Evaluasi hanya menggunakan data validasi dan tidak melibatkan data test (`n_test = 0`).
+## 11. Pembanding Non-Deep Learning — Task #22
+
+### 11.1 Tujuan Pembanding
+
+Model non-Deep Learning digunakan sebagai pembanding untuk mengukur performa jalur model Deep Learning pada data validasi yang sama. Pada eksperimen ini, Ridge Regression digunakan sebagai model pembanding karena dapat mengolah representasi fitur citra tanpa menggunakan arsitektur Deep Learning.
+
+Pembanding non-DL juga digunakan sebagai acuan batas bawah (*baseline*) dalam tabel komparasi performa model tim.
+
+### 11.2 Ablation Representasi Fitur Non-DL
+
+Ablation dilakukan dengan membandingkan dua representasi fitur menggunakan Ridge Regression:
+
+| Eksperimen | Representasi Fitur | MAE (lux) | RMSE | R² |
+|---|---|---:|---:|---:|
+| K0 | Mean brightness (satu fitur) | 3.195643 | 4.511275 | 0.534812 |
+| K1 | Full pixels (seluruh piksel citra) | 0.987899 | 1.568438 | 0.943770 |
+
+Hasil menunjukkan bahwa representasi seluruh piksel citra (K1) memberikan performa validasi lebih baik dibandingkan satu fitur mean brightness (K0). MAE turun dari 3.195643 menjadi 0.987899 lux dan nilai R² meningkat dari 0.534812 menjadi 0.943770.
+
+Dengan demikian, representasi full pixels dipilih sebagai konfigurasi pembanding non-DL utama.
+
+### 11.3 Hasil Evaluasi Baseline Non-DL
+
+Konfigurasi Ridge Regression full pixels dievaluasi menggunakan tiga label seed pada pembagian data validasi yang sama.
+
+| Metrik | Seed 1 | Seed 2 | Seed 3 |
+|---|---:|---:|---:|
+| MAE (lux) | 0.987899 | 0.987899 | 0.987899 |
+| RMSE | 1.568438 | 1.568438 | 1.568438 |
+| R² | 0.943770 | 0.943770 | 0.943770 |
+
+Proses fitting Ridge Regression dijalankan secara terpisah sebanyak tiga kali untuk seed 1, 2, dan 3. Setiap eksekusi menghasilkan prediksi validasi yang identik dengan hasil K1 sebelumnya. Nilai metrik yang sama merupakan karakteristik Ridge Regression yang deterministik pada data, fitur, dan parameter yang sama; bukan akibat penggunaan ulang satu file prediksi.
+
+Seluruh evaluasi menggunakan 288 sampel latih dan 96 sampel validasi, dengan blok uji 2. Data test tidak dievaluasi (n_test = 0).
+
+Data hash seluruh evaluasi: `82d4170d749cca628272977e45417aca`.
+
+File metrik:
+- `results/baseline/metrics_seed1.json`
+- `results/baseline/metrics_seed2.json`
+- `results/baseline/metrics_seed3.json`
+
+### 11.4 Kesimpulan
+
+Ridge Regression full pixels menghasilkan MAE sebesar 0.987899 lux, RMSE sebesar 1.568438, dan R² sebesar 0.943770. Hasil ini menjadi pembanding non-Deep Learning untuk mengevaluasi performa jalur model Deep Learning pada data validasi yang sama.
+
+Hasil ablation menunjukkan bahwa penggunaan seluruh piksel citra memberikan performa lebih baik dibandingkan fitur mean brightness. Oleh karena itu, K1 digunakan sebagai baseline utama dalam komparasi model. Penentuan model terbaik tetap mempertimbangkan hasil seluruh jalur model anggota tim.
