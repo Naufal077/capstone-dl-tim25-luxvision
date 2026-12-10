@@ -1,10 +1,17 @@
-# dataset kasus tim tidak di-commit; hanya manifesnya
+# Dataset meja, cache fitur, dan folder arsip lokal tidak di-commit (hanya MANIFEST.json)
 data/*
 !data/MANIFEST.json
+data/cache/
+t25-lux-kamera-*/
+tim25_sesi-*/
+
+# Bobot model besar & berkas sementara Python / notebook coba-coba
 *.pt
 *.pth
 *.ckpt
+*.pyc
 __pycache__/
+.pytest_cache/
 .ipynb_checkpoints/
+*.ipynb
 .venv/
-# prediksi boleh di-commit (kecil); checkpoint model tidak

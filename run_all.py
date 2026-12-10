@@ -292,9 +292,9 @@ def main() -> None:
         dest="blocks",
         type=int,
         nargs="+",
-        default=[1, 2, 3],
+        default=[2],
         choices=[1, 2, 3],
-        help="Blok uji yang dijalankan. Default: 1 2 3.",
+        help="Blok uji yang dijalankan. Default: 2 (protokol beku).",
     )
 
     parser.add_argument(
