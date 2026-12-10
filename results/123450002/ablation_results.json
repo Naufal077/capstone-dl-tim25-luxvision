@@ -1,0 +1,46 @@
+[
+  {
+    "variasi": "A0_baseline_linear_lat64",
+    "use_log": false,
+    "latent_dim": 64,
+    "dropout": 0.0,
+    "recon_weight": 0.1,
+    "val_mae": 1.6668,
+    "val_mape": 1.0645,
+    "val_rmse": 2.3526,
+    "durasi_detik": 189.02
+  },
+  {
+    "variasi": "A1_log_target_lat64_drop02",
+    "use_log": true,
+    "latent_dim": 64,
+    "dropout": 0.2,
+    "recon_weight": 0.1,
+    "val_mae": 2.9668,
+    "val_mape": 1.8584,
+    "val_rmse": 3.6087,
+    "durasi_detik": 166.14
+  },
+  {
+    "variasi": "A2_log_target_lat32_drop02",
+    "use_log": true,
+    "latent_dim": 32,
+    "dropout": 0.2,
+    "recon_weight": 0.1,
+    "val_mae": 2.8581,
+    "val_mape": 1.7783,
+    "val_rmse": 3.1411,
+    "durasi_detik": 174.85
+  },
+  {
+    "variasi": "A3_log_target_lat64_norecon",
+    "use_log": true,
+    "latent_dim": 64,
+    "dropout": 0.2,
+    "recon_weight": 0.0,
+    "val_mae": 4.2806,
+    "val_mape": 2.6844,
+    "val_rmse": 4.914,
+    "durasi_detik": 166.85
+  }
+]

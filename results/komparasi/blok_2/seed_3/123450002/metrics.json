@@ -1,0 +1,24 @@
+{
+  "metrik": {
+    "val_rmse": 7.632735,
+    "val_mae": 6.763824,
+    "val_r2": -0.331652,
+    "val_mape": 4.1304
+  },
+  "seed": 3,
+  "data_hash": "82d4170d749cca628272977e45417aca",
+  "perangkat": "cpu laptop",
+  "model": "ae",
+  "n_val": 96,
+  "n_test": 0,
+  "durasi_detik": 207.8,
+  "ukuran_onnx_kb": null,
+  "latensi_ms": 19.051,
+  "konfigurasi": {
+    "target": "log(lux+1)",
+    "latent_dim": 64,
+    "dropout": 0.2,
+    "recon_weight": 0.1
+  },
+  "blok_uji": 2
+}
